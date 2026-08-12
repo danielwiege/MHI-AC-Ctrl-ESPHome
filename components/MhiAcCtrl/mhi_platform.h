@@ -56,6 +56,9 @@ private:
     int sck_pin_ = -1;
     int mosi_pin_ = -1;
     int miso_pin_ = -1;
+    int last_loop_error_ = 0;
+    unsigned long last_error_log_ms_ = 0;
+    uint32_t consecutive_loop_errors_ = 0;
 
     MHI_AC_Ctrl_Core mhi_ac_ctrl_core_;
 

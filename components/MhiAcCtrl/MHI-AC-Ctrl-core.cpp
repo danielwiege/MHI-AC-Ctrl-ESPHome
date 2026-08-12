@@ -18,6 +18,8 @@ uint16_t calc_checksumFrame33(byte* frame) {
 }
 
 void MHI_AC_Ctrl_Core::reset_old_values() {  // used e.g. when MQTT connection to broker is lost, to re-output data
+  force_status_update = true;
+
   // old status
   status_power_old = 0xff;
   status_mode_old = 0xff;
@@ -125,7 +127,7 @@ void MHI_AC_Ctrl_Core::set_frame_size(byte framesize) {
 int MHI_AC_Ctrl_Core::loop(uint max_time_ms) {
   const byte opdataCnt = sizeof(opdata) / sizeof(byte) / 2;
   static byte opdataNo = 0;               //
-  long startMillis = millis();             // start time of this loop run
+  unsigned long startMillis = millis();    // start time of this loop run
   byte MOSI_byte;                         // received MOSI byte
   bool new_datapacket_received = false;   // indicated that a new frame was received
   static byte erropdataCnt = 0;           // number of expected error operating data
@@ -142,7 +144,7 @@ static byte MOSI_frame[33];
 
    
   call_counter++;
-  int SCKMillis = millis();               // time of last SCK low level
+  unsigned long SCKMillis = millis();      // time of last SCK low level
   while (millis() - SCKMillis < 5) {      // wait for 5ms stable high signal to detect a frame start
     if (!digitalRead(SCK_PIN))
       SCKMillis = millis();
@@ -250,7 +252,10 @@ static byte MOSI_frame[33];
         digitalWrite(MISO_PIN, 1);
       else
         digitalWrite(MISO_PIN, 0);
-      while (!digitalRead(SCK_PIN)) {} // wait for rising edge
+      while (!digitalRead(SCK_PIN)) { // wait for rising edge
+        if (millis() - startMillis > max_time_ms)
+          return err_msg_timeout_SCK_low;
+      }
       if (digitalRead(MOSI_PIN))
         MOSI_byte += bit_mask;
       bit_mask = bit_mask << 1;
@@ -273,7 +278,8 @@ static byte MOSI_frame[33];
       return err_msg_invalid_checksum;
   }
 
-  if (new_datapacket_received) {
+  if (new_datapacket_received || force_status_update) {
+    force_status_update = false;
 
     if (frameSize == 33) { // Only for framesize 33 (WF-RAC)
       byte vanesLRtmp = (MOSI_frame[DB16] & 0x07) + ((MOSI_frame[DB17] & 0x01) << 4);

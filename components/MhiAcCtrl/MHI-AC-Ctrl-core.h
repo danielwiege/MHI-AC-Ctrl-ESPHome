@@ -163,6 +163,7 @@ class MHI_AC_Ctrl_Core {
     byte new_VanesLR1 = 0;
     byte new_3Dauto = 0;
     byte frameSize = 20;
+    bool force_status_update = true;
 
     CallbackInterface_Status *m_cbiStatus;
 

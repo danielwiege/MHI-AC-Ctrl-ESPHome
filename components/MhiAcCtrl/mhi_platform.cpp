@@ -60,7 +60,23 @@ void MhiPlatform::loop() {
 
     int ret = mhi_ac_ctrl_core_.loop(100);
     if (ret < 0) {
-        ESP_LOGE(TAG, "mhi_ac_ctrl_core,loop error: %i", ret);
+        if (this->consecutive_loop_errors_ == 0) {
+            this->mhi_ac_ctrl_core_.reset_old_values();
+        }
+        this->consecutive_loop_errors_++;
+
+        const unsigned long now = millis();
+        if (ret != this->last_loop_error_ || now - this->last_error_log_ms_ >= 5000) {
+            ESP_LOGE(TAG, "mhi_ac_ctrl_core,loop error: %i (%u consecutive)",
+                     ret, this->consecutive_loop_errors_);
+            this->last_error_log_ms_ = now;
+        }
+        this->last_loop_error_ = ret;
+    } else if (this->consecutive_loop_errors_ > 0) {
+        ESP_LOGI(TAG, "MHI communication recovered after %u loop errors",
+                 this->consecutive_loop_errors_);
+        this->last_loop_error_ = 0;
+        this->consecutive_loop_errors_ = 0;
     }
 }
 
