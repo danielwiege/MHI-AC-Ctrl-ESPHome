@@ -58,7 +58,14 @@ private:
     int miso_pin_ = -1;
     int last_loop_error_ = 0;
     unsigned long last_error_log_ms_ = 0;
+    unsigned long first_loop_error_ms_ = 0;
+    unsigned long last_bus_recovery_ms_ = 0;
     uint32_t consecutive_loop_errors_ = 0;
+    bool communication_warning_active_ = false;
+
+    static constexpr unsigned long COMMUNICATION_WARNING_DELAY_MS = 5000;
+    static constexpr unsigned long BUS_RECOVERY_DELAY_MS = 30000;
+    static constexpr unsigned long BUS_RECOVERY_INTERVAL_MS = 30000;
 
     MHI_AC_Ctrl_Core mhi_ac_ctrl_core_;
 

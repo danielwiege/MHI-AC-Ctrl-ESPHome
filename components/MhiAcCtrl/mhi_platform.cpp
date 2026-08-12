@@ -60,22 +60,56 @@ void MhiPlatform::loop() {
 
     int ret = mhi_ac_ctrl_core_.loop(100);
     if (ret < 0) {
+        const unsigned long now = millis();
         if (this->consecutive_loop_errors_ == 0) {
             this->mhi_ac_ctrl_core_.reset_old_values();
+            this->first_loop_error_ms_ = now;
         }
         this->consecutive_loop_errors_++;
 
-        const unsigned long now = millis();
         if (ret != this->last_loop_error_ || now - this->last_error_log_ms_ >= 5000) {
             ESP_LOGE(TAG, "mhi_ac_ctrl_core,loop error: %i (%u consecutive)",
                      ret, this->consecutive_loop_errors_);
             this->last_error_log_ms_ = now;
         }
         this->last_loop_error_ = ret;
+
+        if (!this->communication_warning_active_ &&
+            now - this->first_loop_error_ms_ >= COMMUNICATION_WARNING_DELAY_MS) {
+            this->status_set_warning();
+            this->communication_warning_active_ = true;
+            ESP_LOGW(TAG, "MHI communication unavailable for more than %lu ms",
+                     COMMUNICATION_WARNING_DELAY_MS);
+        }
+
+        const bool recovery_delay_elapsed =
+            now - this->first_loop_error_ms_ >= BUS_RECOVERY_DELAY_MS;
+        const bool recovery_interval_elapsed =
+            this->last_bus_recovery_ms_ == 0 ||
+            now - this->last_bus_recovery_ms_ >= BUS_RECOVERY_INTERVAL_MS;
+
+        if (recovery_delay_elapsed && recovery_interval_elapsed) {
+            ESP_LOGW(TAG, "Attempting MHI bus recovery after %u consecutive errors",
+                     this->consecutive_loop_errors_);
+
+            // Release the line briefly before restoring the configured pin modes.
+            // This prevents a timed-out transaction from leaving MISO driven and
+            // gives the indoor unit a clean bus state for the next frame.
+            pinMode(MISO_PIN, INPUT);
+            delay(2);
+            this->mhi_ac_ctrl_core_.init();
+            this->last_bus_recovery_ms_ = now;
+        }
     } else if (this->consecutive_loop_errors_ > 0) {
         ESP_LOGI(TAG, "MHI communication recovered after %u loop errors",
                  this->consecutive_loop_errors_);
+        if (this->communication_warning_active_) {
+            this->status_clear_warning();
+            this->communication_warning_active_ = false;
+        }
         this->last_loop_error_ = 0;
+        this->first_loop_error_ms_ = 0;
+        this->last_bus_recovery_ms_ = 0;
         this->consecutive_loop_errors_ = 0;
     }
 }
