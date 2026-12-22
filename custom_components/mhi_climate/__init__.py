@@ -16,7 +16,7 @@ async def async_setup_entry(hass, entry):
         restore_sources(hass, entry)
     registry = er.async_get(hass)
     device = dr.async_get(hass).async_get(entry.data[CONF_DEVICE_ID])
-    if device is None or not device.identifiers:
+    if device is None:
         raise ConfigEntryNotReady("The ESPHome device is missing")
     for registry_id in entry.data[CONF_SOURCES].values():
         source = registry.async_get(registry_id)
