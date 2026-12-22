@@ -1,140 +1,281 @@
-[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/ginkage)
-[![paypal RobertJansen1](https://www.paypalobjects.com/en_GB/i/btn/btn_donate_LG.gif)](https://www.paypal.com/donate/?hosted_button_id=TL3SFZ4P6ZDHN)
+# MHI AC Control for ESPHome & Home Assistant
 
+Local control of **Mitsubishi Heavy Industries (MHI) air conditioners** with
+ESPHome and Home Assistant (HA).
 
-## Native Home Assistant climate controls (development branch)
+This fork adds communication timeout/recovery handling and an optional Home
+Assistant integration that combines the complete air conditioner into a native
+`climate` entity, including independent horizontal and vertical vane positions.
 
-The optional **MHI Climate** integration combines the ESPHome climate entity and both vane selectors on the original device. It supports the native HA climate dialog, independent vertical/horizontal vane positions and the 3D Auto preset. See the [installation and migration instructions](docs/home-assistant.md) for the branch test installation and HACS packaging.
+**Development branch:** `codex/native-climate-controls`  
+**ESPHome example:** [native-climate.yaml](examples/native-climate.yaml)  
+**Home Assistant setup:** [Installation guide (Deutsch)](docs/home-assistant.md)
 
-# How to get started
+## What is included?
 
-Create a new device within ESPHome builder and combine the yaml with one of the examples from the `examples` directory. Give your unit a name, configure OTA passwords, hotspot, add an API key (generator can be found on https://esphome.io/components/api/#configuration-variables) and install!  
+| Feature | ESPHome only | With MHI Climate in HA |
+| --- | :---: | :---: |
+| On/off, operating mode, current/target temperature | Yes | Yes |
+| Fan speed (Auto, Quiet, Low, Medium, High) | Yes | Yes |
+| 3D Auto as climate preset (33-byte frame) | Yes | Yes |
+| Independent vertical and horizontal vane positions | Separate selects | Two native climate controls |
+| Operating, diagnostic and energy sensors | Yes | Yes |
+| Optional external room temperature | Yes | Yes |
+| Communication timeout and automatic bus recovery | Yes | Yes |
+| Multiple air conditioners | Yes | Yes |
 
-- [`simple.yaml`](https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/blob/master/examples/simple.yaml): Basic yaml to get started, contains climate and fan direction control.
-- [`external_sensor.yaml`](https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/blob/master/examples/external_sensor.yaml): Contains the basics to configure the room temperature using an external temperature sensor connected to Home Assistant.  
-- [`full.yaml`](https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/blob/master/examples/full.yaml): Contains all (20+!) of the metrics that are possibly in the unit and returns them.  
-- [`simple-energy-management.yaml`](https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/blob/master/examples/simple-energy-measurement.yaml): Contains the basics to get started with energy measuring (assuming a voltage of 230v to convert A to Wh).
+The HA integration uses the existing ESPHome connection. No custom dashboard
+card, additional network service, MQTT broker or modification of HA Core or
+ESPHome Core is required.
 
-# MHI-AC-Ctrl-ESPHome
-This project is a simple integration of the amazing work [absalom-muc](https://github.com/absalom-muc) has done with his project [MHI-AC-Ctrl](https://github.com/absalom-muc/MHI-AC-Ctrl).\
-It's supposed to simplify the [Home Assistant](https://www.home-assistant.io/) setup, while giving you OTA and auto-discovery with virtually zero effort and no MQTT needed, powered by [ESPHome](https://ESPHome.io/).\
-`MHI-AC-Ctrl-core.*` files were forked directly, with a small modification to allow for pin setting in yaml, whereas your WiFi credentials should go into the `*.yaml` file, and `mhi_ac_ctrl.h` is the core of the integration.
+```mermaid
+flowchart LR
+    AC[MHI air conditioner] <--> ESP[ESPHome MhiAcCtrl]
+    ESP <--> C[Climate + vane selects]
+    C <--> H[MHI Climate integration]
+    H <--> U[Native HA climate dialog]
+    ESP --> S[Existing sensors and diagnostics]
+```
 
-# Fan Modes Up/Down Left/Right
-Most newer MHI units (the ones supporting the WF-RAC WiFi module) support fine grained vane control for Left/Right and Up/Down.  
-When your log is flooded with `mhi_ac_ctrl_core.loop error: -2` errors after updating to the newer code, please change your yaml file to set `frame_size: 20`.  
-Currently the MHI code allows for more fine grained fan direction than ESPHome climate supports. for that, additional template parts are added.  
-There are 8 modes for Left/Right: Left, Left/Center, Center, Center/Right, Right, Wide, Spot and Swing  
-There are 5 modes for Up/Down: Up, Up/Center, Center/Down, Down and Swing  
-Setting swing from the ESPHome climate now fully works. It will store the oldvanes mode, and configure swing. After disabling swing (either vertically, horizontally or off), the old settings will be restored. Manually changing modes for Left/Right or Up/Down will update the climate state as well.
+## 1. Check compatibility and hardware
 
-# Climate Quiet
+The project targets Mitsubishi Heavy Industries units, including many models
+compatible with the WF-RAC Wi-Fi module. Verify the protocol and hardware
+compatibility of your specific indoor unit.
 
-Climate Quiet was added to ESPhome, so QUIET was added. Ordering still needs work (https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/issues/22#issuecomment-1744448983)
-Added the solution for the auto mode from: https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/issues/22#issuecomment-1310271934:
-CLIMATE_FAN_DIFFUSE in fan speed and status sections and reshuffle the numbers and add CLIMATE_FAN_DIFFUSE to the traits.set_supported_fan_modes
+| Requirement | Details |
+| --- | --- |
+| ESP controller | A compatible MHI interface, e.g. ESP8266 D1 mini or supported ESP32 controller |
+| ESPHome | 2026.7.4 or newer for the provided native-preset example |
+| Home Assistant | Core 2026.7.0 or newer for the optional MHI Climate integration |
+| Frame size | 33 for full vane control and 3D Auto; 20 for older units |
 
-Has now 5 different fan modes but I'm not sure if the auto mode works proper, keep testing.
+Available hardware documentation:
 
-# Low temperature heating and cooling
+- [JLCPCB interface design](JLCPCB/Hardware.md) by [fonske](https://github.com/fonske).
+- [Universal Air Conditioning Controller ESP32-S3 setup](UniversalAircoController/README.md).
+- [Ready-made ESP32-S3 controller at TinyTronics](https://www.tinytronics.nl/en/development-boards/microcontroller-boards/with-wi-fi/universal-air-conditioning-controller-esp32-s3).
 
-To allow for lower temperature heating or cooling, set the visual_min_temperature in the climate section of the yaml like so:
+Choose the configuration for your actual hardware and board. The example uses
+ESP8266 D1 mini pin assignments.
+
+## 2. Install or update ESPHome
+
+### Recommended configuration for modern MHI units
+
+1. Open ESPHome Device Builder. For an existing device, back up its current YAML.
+2. Copy the complete [native-climate.yaml](examples/native-climate.yaml) example.
+3. Edit the values to match your device.
+
+   | Setting | What to provide |
+   | --- | --- |
+   | `device_name` | Unique ESPHome hostname per air conditioner |
+   | `friendly_name` | Display name, e.g. Living room air conditioner |
+   | Wi-Fi / fallback AP | Your `!secret` names |
+   | API encryption key | The device's existing key, or a new key for a new device |
+   | OTA password | Your existing password or password reference |
+   | Board / pins | Your hardware configuration |
+   | `frame_size` | 33 for the full feature set, or 20 for legacy units |
+
+4. Confirm the external component comes from this fork and branch:
+
+   ```yaml
+   external_components:
+     - source: github://danielwiege/MHI-AC-Ctrl-ESPHome@codex/native-climate-controls
+       components: [MhiAcCtrl]
+       refresh: 0s
+   ```
+
+   `refresh: 0s` is useful while testing the development branch. For repeatable
+   production builds, pin a tested Git commit or release instead.
+
+5. Leave the following two selectors present in the configuration, even if you
+   intend to use the optional HA integration:
+
+   ```yaml
+   select:
+     - platform: MhiAcCtrl
+       vertical_vanes:
+         name: Fan Control Up Down
+       horizontal_vanes:
+         name: Fan Control Left Right
+   ```
+
+6. Validate and compile in ESPHome. Install the firmware using the appropriate
+   method for your controller. After updating, check the device log and wait
+   for all source entities to become available in Home Assistant.
+
+**Existing installations:** keep all required secrets, network settings, sensors
+and original device name. If migrating from the timeout branch, the new branch
+already includes its communication recovery changes. There is no need to apply
+the older branch a second time.
+
+`fan_speed`, `vanes_3d_auto` and `vanes_3d_auto_enabled` are redundant with
+the native fan and preset support in the new 33-byte configuration. The example
+omits them. Update automations referencing the removed entities as necessary.
+
+### Other examples
+
+| Example | Use case |
+| --- | --- |
+| [native-climate.yaml](examples/native-climate.yaml) | Recommended: full sensor set, 3D Auto preset and native HA integration |
+| [simple.yaml](examples/simple.yaml) | Basic control |
+| [full.yaml](examples/full.yaml) | Full upstream sensor set |
+| [external_sensor.yaml](examples/external_sensor.yaml) | External room-temperature sensor |
+| [simple-energy-measurement.yaml](examples/simple-energy-measurement.yaml) | Estimated power/energy using a configured voltage |
+
+The last four are inherited examples. When adapting them, use the external
+component URL from step 2 and update any deprecated ESPHome configuration
+syntax for your installed ESPHome version. The native-climate example is the
+preferred starting point for this branch.
+
+## 3. Optional: install MHI Climate in Home Assistant
+
+The ESPHome entities work independently. This step combines all climate
+controls into one native Home Assistant climate dialog. It requires the full
+33-byte configuration with both enabled vane selectors and the 3D Auto preset.
+
+### Install the development version
+
+1. [Download the branch ZIP](https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome/archive/refs/heads/codex/native-climate-controls.zip).
+2. Extract `custom_components/mhi_climate` into the Home Assistant configuration
+   folder at `/config/custom_components/mhi_climate`.
+3. Restart Home Assistant Core.
+4. Go to **Settings → Devices & services → Add integration → MHI Climate**.
+5. Select the existing ESPHome device, enter the desired climate name and keep
+   the option to hide the original controls enabled.
+6. Repeat for each air conditioner.
+
+### HACS installation
+
+The repository includes `hacs.json` and a versioned integration manifest.
+Once the integration is available on the default branch or a suitable
+release, add [this repository](https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome)
+in HACS as a custom repository, category **Integration**. Download and restart
+Home Assistant, then follow steps 4–6 above.
+
+At present the integration is on a development branch. HACS may reject the
+initial repository validation because its default branch does not yet include
+the integration. Use the branch ZIP method for testing now.
+
+For screenshots-independent setup details, verification, troubleshooting and
+rollback, see the [detailed Home Assistant installation guide (Deutsch)](docs/home-assistant.md).
+
+## 4. Use the native climate dialog
+
+Open the new Climate entity on the existing ESPHome device page, or add it to
+any native thermostat/tile card.
+
+| Control | Values |
+| --- | --- |
+| Mode | Off, Auto, Heat, Cool, Dry, Fan only |
+| Temperature | Configured device range and step |
+| Fan | Auto, Quiet, Low, Medium, High |
+| Preset | None, 3D Auto |
+| Vertical vane | Up, Up/Center, Center/Down, Down, Swing |
+| Horizontal vane | Left, Left/Center, Center, Center/Right, Right, Wide, Spot, Swing |
+
+The two individual Swing menus replace the original combined oscillation mode.
+The source ESPHome climate entity and both vane selectors stay enabled and are
+hidden/grouped under Configuration when selected during setup. Existing sensor
+and diagnostic entities remain attached to the original device. Removing the
+integration restores the source visibility and grouping.
+
+## 5. Optional configuration
+
+### External room temperature
+
+The firmware can use a separate temperature sensor via ESPHome's
+`climate.mhi.set_external_room_temperature` action. The provided native example
+exposes the corresponding API action and sets `room_temp_timeout: 60` (seconds).
+If updates stop, the indoor unit's own temperature sensor is used again.
+See [external_sensor.yaml](examples/external_sensor.yaml).
+
+### Lower temperature setpoints
 
 ```yaml
-climate:  
-  - platform: MhiAcCtrl  
-    name: "MHI Air Conditioner"  
-    temperature_offset: true  
-    visual_min_temperature: 17.0  
-```
-This will allow for lower temperature heating or cooling.
-
-
-# Hardware
- - Hardware designed by [fonske](https://github.com/fonske) can be found [here](JLCPCB/Hardware.md)
- - A ready-to-go esp32-s3 based airco controller can be bought at [tinytronics.nl](https://www.tinytronics.nl/en/development-boards/microcontroller-boards/with-wi-fi/universal-air-conditioning-controller-esp32-s3) instructions can be found [here](UniversalAircoController/README.md)
-
-
-# Changelog:
-
-
-**v4.2** (2025-07)
- - Allow configuration of pins through yaml
- - Update calculation of Indoor Heat exchanger temperature 2 (capillary)
- - Don't spam unit with unchanged room_temp
- - **Deprecating set set_vertical_vanes and set_horizontal_vanes, will be removed in v4.3 use select functions for fan control**
-
-**v4.1** (2025-07)
- - Changed climate.CLIMATE_SCHEMA to fix deprecation warning in 2025.5.0 and higher https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/issues/151
- - Make 0.5 degrees setpoint actually work https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/issues/88
- - Allow low temp heating and cooling (below 18 degrees) https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/issues/152
- - Allow fan speed from esphome web interface https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/issues/136
- - Deprecating set set_vertical_vanes and set_horizontal_vanes, will be removed in v4.3 use select functions for fan control
-
-**v4.0** (2025-04)
- - Compatibility with ESPHOME 2025.2+
- - Breaking change: the implementation is ported to the native ESPHome codegen
-   - The configuration file is significantly simplified
-   - No need for custom code in the config file
-   - Sensors are no longer positional
- - External sensor support
-
-**v3.0** (2024-08)
- - Breaking change: moved all files to component and allow for easy install, thanks to @XMaarten and https://github.com/hberntsen/mhi-ac-ctrl-esp32-c3
-   - When you are upgrading from v2.1 or older, and experience compile errors, please see https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/issues/100#issuecomment-2395388853 for manual cleanup steps
- - Manually downloading the files to your Home Assistant setup is no longer needed
- - Legacy or Large framesize files are merged again
-
-**v2.1** (2024-03)
- - Breaking change: Cleaned up conf files
- - Add restart button
- - Update Home Assistant naming convention
- - Enable energy dashboard usage 
-
-**v2.0** (2024-01)
- - Based on absalom-muc v2.8 (September 2023)
- - Breaking change in YAML configuration (need to set frame_size in globals)
- - Added legacy support configurable from YAML (removing 3d auto and vanes LR control)
-
-# FAQ
-
-### I have no clue where to start, what can i do?
-Step 1: Learn Dutch to understand the blogpost (or use some translation service :) 
-Step 2: Go to this extensive blogpost: https://www.twoenter.nl/blog/smarthome/mitsubishi-airco-voorzien-van-wifi-besturing/ 
-  
-### I am getting the following logline in the console of my device:
-```
-[W][component:237]: Component MhiAcCtrl took a long time for an operation (52 ms).
-[W][component:238]: Components should block for at most 30 ms.
+climate:
+  - platform: MhiAcCtrl
+    name: MHI Air Conditioner
+    temperature_offset: true
+    visual_min_temperature: 17.0
+    visual:
+      temperature_step:
+        target_temperature: 0.5
+        current_temperature: 0.1
 ```
 
-This is because ESPHome now alerts for slow components. To ignore this warning you can configure logging for components to ERROR, this will suppress the WARNING. See https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/issues/61 for more information.
-```yaml
-# Enable logging
-logger:
-    level: INFO
-    baud_rate: 0
-    logs:
-        component: ERROR
+The temperature-offset logic can represent lower or fractional setpoints;
+actual appliance behavior depends on the unit.
+
+### Communication recovery
+
+The native-climate branch includes the changes from
+[`codex/mhi-communication-timeout`](https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome/tree/codex/mhi-communication-timeout).
+
+| Condition | Firmware response |
+| --- | --- |
+| Communication loop errors | Track consecutive errors and reset cached bus values on the first failure |
+| Persistent error | Report a component warning after 5 seconds |
+| Continued failure | Attempt bus recovery after 30 seconds; rate-limit repeat attempts to 30 seconds |
+| Successful communication resumes | Clear warning and error counters |
+
+The external room-temperature timeout is independent of the bus recovery timer.
+
+## Troubleshooting
+
+| Problem | What to check |
+| --- | --- |
+| `mhi_ac_ctrl_core.loop error: -2` persists | Confirm pins, connection and protocol compatibility. Some older units require `frame_size: 20`, which removes 3D Auto and horizontal vane control. Use ESPHome directly for those units. |
+| MHI Climate is not listed in Add integration | Check `/config/custom_components/mhi_climate/manifest.json`, HA version and restart. |
+| The setup form reports missing sources | Verify that the original Climate has `3D Auto` in `preset_modes`, both selectors have full position lists, all three are enabled/available and belong to the same ESPHome device. |
+| Climate is unavailable | Check that the ESPHome device and its three source entities are available; the wrapper follows their states. |
+| Native climate still has only one Swing menu | Make sure you opened the new MHI Climate entity and not the original ESPHome entity. |
+| Existing automation references a removed Fan Speed or 3D Auto entity | Replace that action with `climate.set_fan_mode` or `climate.set_preset_mode`. |
+| Older YAML fails to compile | Start with the current example, copy settings from your backup and review the ESPHome compiler error. For very old versions, see [upstream migration issue #100](https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/issues/100). |
+
+Upstream also documents slow-component warnings in
+[issue #61](https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/issues/61). An
+additional hardware setup walkthrough is available on
+[TwoEnter (Dutch)](https://www.twoenter.nl/blog/smarthome/mitsubishi-airco-voorzien-van-wifi-besturing/).
+
+## Development and testing
+
+- [Home Assistant integration source](custom_components/mhi_climate/)
+- [Unit tests](tests/)
+- [Home Assistant CI](https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome/actions/workflows/ha-integration-tests.yaml)
+- [Detailed installation and acceptance test](docs/home-assistant.md)
+- [Upstream changelog](docs/upstream-changelog.md)
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
-### I am getting `mhi_ac_ctrl_core.loop error: -2` errors and nothing works!  
-You probably have an older version of the Airco unit which doesn't support the newer, larger framesize.   
-You can to change the frame_size in the yaml to 20 to disable newer functionality.  
-When framsize is set to 20, 3D auto, and vane Left / Right doesn't work, vane Up / Down works limited.  
-All other features should work fine.  
+The unit tests use simulated ESPHome states, entity registry entries and service
+calls. CI additionally runs against Home Assistant 2026.7.0 and 2026.12.0. Test
+the firmware and full UI behavior on compatible hardware before using this
+development branch in production.
 
-### Everything has changed, how do I update?!?  
-As time progresses, ESPHome and this project evolved, allowing for more features and easier installation and updates in the future. When you are on an older versione (whether that is v3.0, v2.0 or earlier) the best way forward is to get one of the example yaml files from the examples folder and apply this to your current yaml file. 
- 1. Make a copy of your current yaml file, and save it somewhere outside of Home Assistant.
- 2. Did you not skip step 1?
- 3. Choose one of the example yaml files from the [examples dir](https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/tree/master/examples)
- 4. Carefully copy the basic information from the backup file into the example file. Take things like name, ota password, wifi credentials, ap fallback settings, api settings and key, and frame_size
- 5. Double check your new yaml and paste it in ESPHome builder and deploy
- 6. If you replaced all information carefully, all should build fine. If not, read the message and see what parts are missing or duplicate (most frequently done wrong)
+## Credits and acknowledgments
 
+This repository is a fork built on the work of the original authors and
+community contributors. In particular:
 
-# License
-This project is licensed under the MIT License - see the LICENSE file for details.\
-(TL;DR: Do whatever you want with the code, no warranty given, give credit where it's due.)
+| Project / contributor | Contribution |
+| --- | --- |
+| [absalom-muc/MHI-AC-Ctrl](https://github.com/absalom-muc/MHI-AC-Ctrl) | Original MHI communication and control implementation |
+| [ginkage/MHI-AC-Ctrl-ESPHome](https://github.com/ginkage/MHI-AC-Ctrl-ESPHome) | Upstream port to ESPHome and basis for this fork |
+| [hberntsen/mhi-ac-ctrl-esp32-c3](https://github.com/hberntsen/mhi-ac-ctrl-esp32-c3), [@XMaarten](https://github.com/XMaarten) | Contributions to the reusable ESPHome component structure, as credited by upstream |
+| [@fonske](https://github.com/fonske) | Hardware interface design |
+| [RobertJansen1](https://github.com/RobertJansen1) and the [upstream contributors](https://github.com/ginkage/MHI-AC-Ctrl-ESPHome/graphs/contributors) | Maintenance, enhancements, testing and community support |
+| [ESPHome](https://esphome.io/) and [Home Assistant](https://www.home-assistant.io/) | Open-source firmware and home automation platforms |
+| [danielwiege](https://github.com/danielwiege) | This fork: communication handling and the optional native Home Assistant climate integration |
 
+Support the original developers:
+
+[![Buy Me a Coffee — ginkage](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/ginkage)
+[![PayPal — RobertJansen1](https://www.paypalobjects.com/en_GB/i/btn/btn_donate_LG.gif)](https://www.paypal.com/donate/?hosted_button_id=TL3SFZ4P6ZDHN)
+
+## License
+
+MIT — see [LICENSE](LICENSE). Original copyright and license notices are retained.
