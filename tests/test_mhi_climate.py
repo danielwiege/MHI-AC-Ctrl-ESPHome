@@ -19,7 +19,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.mhi_climate import async_setup_entry, hide_sources, keep_source_categories, restore_sources
-from custom_components.mhi_climate.climate import MhiClimate
+from custom_components.mhi_climate.climate import MhiClimate, async_setup_entry as async_setup_climate
 from custom_components.mhi_climate.config_flow import discover_sources
 from custom_components.mhi_climate.const import (
     CONF_HIDDEN_SOURCES, HORIZONTAL_OPTIONS, VERTICAL_OPTIONS,
@@ -121,6 +121,21 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.flur.device_entry.id, "flur")
         self.assertEqual(self.flur.device_entry.identifiers, set())
         self.assertEqual(self.flur.device_entry.connections, {("mac", "00:00:00:00:00:01")})
+
+    async def test_platform_initializes_capabilities_before_entity_registration(self):
+        added = Mock()
+        with patch.object(dr, "async_get", return_value=SimpleNamespace(async_get=lambda _: self.flur.device_entry)):
+            await async_setup_climate(self.hass, self.flur_entry, added)
+        entity = added.call_args.args[0][0]
+        if hasattr(type(entity), "native_temperature_unit"):
+            self.assertEqual(entity.native_temperature_unit, "°C")
+        else:
+            self.assertEqual(entity.temperature_unit, "°C")
+        self.assertTrue(entity.supported_features & F.SWING_HORIZONTAL_MODE)
+        self.assertEqual(entity.swing_modes, list(VERTICAL_OPTIONS))
+        self.assertIsNone(entity._state_unsub)
+        entity._refresh_source_ids()
+        self.assertIsNotNone(entity._state_unsub)
 
     async def test_setup_with_mac_only_device(self):
         device = self.flur.device_entry
