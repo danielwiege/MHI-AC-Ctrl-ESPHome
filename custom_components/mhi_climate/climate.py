@@ -43,6 +43,7 @@ class MhiClimate(ClimateEntity):
 
     _attr_should_poll = False
     _attr_has_entity_name = True
+    _attr_translation_key = "mhi_climate"
     _attr_available = False
     _attr_hvac_mode = None
     _attr_hvac_modes = []
