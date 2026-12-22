@@ -10,6 +10,10 @@ static const char* TAG = "mhi.climate";
 void MhiClimate::setup() {
     this->power_ = power_off;
     this->current_temperature = NAN;
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 7, 0)
+    if (this->parent_->supports_3d_auto())
+        this->set_supported_custom_presets({"3D Auto"});
+#endif
     // restore set points
     auto restore = this->restore_state_();
     if (restore.has_value()) {
@@ -99,6 +103,19 @@ void MhiClimate::update_status(ACStatus status, int value) {
         }
         this->publish_state();
         break;
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 7, 0)
+    case status_3Dauto:
+        if (this->parent_->supports_3d_auto()) {
+            if (value == Dauto_on)
+                this->set_custom_preset_("3D Auto");
+            else if (value == Dauto_off)
+                this->set_preset_(climate::CLIMATE_PRESET_NONE);
+            else
+                break;
+            this->publish_state();
+        }
+        break;
+#endif
     case status_fan:
         switch (value) {
         case 0:
@@ -306,6 +323,16 @@ void MhiClimate::control(const climate::ClimateCall& call) {
         this->platform_->set_fan(fan_);
     }
 
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 7, 0)
+    // Publish only the confirmed DB17 state, including remote-control changes.
+    if (this->parent_->supports_3d_auto()) {
+        if (call.has_custom_preset() && call.get_custom_preset() == "3D Auto")
+            this->platform_->set_3Dauto(true);
+        else if (call.get_preset().has_value() && *call.get_preset() == climate::CLIMATE_PRESET_NONE)
+            this->platform_->set_3Dauto(false);
+    }
+#endif
+
     if (call.get_swing_mode().has_value()) {
         this->swing_mode = *call.get_swing_mode();
         vanesLR_ = static_cast<ACVanesLR>(this->vanesLR_pos_old_state_);
@@ -339,6 +366,10 @@ void MhiClimate::control(const climate::ClimateCall& call) {
 #if ESPHOME_VERSION_CODE >= VERSION_CODE(2025, 11, 0)
 climate::ClimateTraits MhiClimate::traits() {
     auto traits = climate::ClimateTraits();
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 7, 0)
+    if (this->parent_->supports_3d_auto())
+        traits.set_supported_presets({climate::CLIMATE_PRESET_NONE});
+#endif
     traits.add_feature_flags(climate::CLIMATE_SUPPORTS_CURRENT_TEMPERATURE);
     traits.set_supported_modes({ climate::CLIMATE_MODE_OFF, climate::CLIMATE_MODE_HEAT_COOL, climate::CLIMATE_MODE_COOL, climate::CLIMATE_MODE_HEAT, climate::CLIMATE_MODE_DRY,climate::CLIMATE_MODE_FAN_ONLY });
     traits.set_visual_min_temperature(this->minimum_temperature_);
