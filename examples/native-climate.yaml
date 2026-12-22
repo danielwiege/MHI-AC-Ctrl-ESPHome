@@ -1,6 +1,6 @@
 substitutions:
   device_name: mhi-air-conditioner
-  friendly_name: Klimaanlage
+  friendly_name: MHI Air Conditioner
 
 esphome:
   name: ${device_name}
@@ -39,7 +39,7 @@ wifi:
 captive_portal:
 
 external_components:
-  - source: github://danielwiege/MHI-AC-Ctrl-ESPHome@codex/native-climate-controls
+  - source: github://danielwiege/MHI-AC-Ctrl-ESPHome@v0.1.0-beta.1
     components: [MhiAcCtrl]
     refresh: 0s
 
@@ -59,7 +59,7 @@ api:
 # Version 4.2
 
 MhiAcCtrl:
-  # Only 20 (legacy) or 33 (includes 3D auto and vertical vanes) possible.
+  # Only 20 (legacy) or 33 (includes 3D Auto and independent vane controls) possible.
   # If you encounter mhi_ac_ctrl_core.loop error: -2 errors, change the frame_size to 20
   frame_size: 33
   sck_pin: 14
