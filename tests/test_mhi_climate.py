@@ -14,11 +14,11 @@ if importlib.util.find_spec("homeassistant") is None:
     print("Using Home Assistant test doubles (not a running HA instance)")
 
 from homeassistant.components.climate import ClimateEntityFeature as F
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.const import EntityCategory
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from custom_components.mhi_climate import hide_sources, keep_source_categories, restore_sources
+from custom_components.mhi_climate import async_setup_entry, hide_sources, keep_source_categories, restore_sources
 from custom_components.mhi_climate.climate import MhiClimate
 from custom_components.mhi_climate.config_flow import discover_sources
 from custom_components.mhi_climate.const import (
@@ -52,7 +52,10 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
         self.hass = SimpleNamespace(
             states=self.states, services=SimpleNamespace(async_call=AsyncMock()),
             config=SimpleNamespace(units=SimpleNamespace(temperature_unit="°C")),
-            config_entries=SimpleNamespace(async_update_entry=lambda e, data: setattr(e, "data", data)),
+            config_entries=SimpleNamespace(
+                async_update_entry=lambda e, data: setattr(e, "data", data),
+                async_forward_entry_setups=AsyncMock(),
+            ),
         )
         self.addCleanup(patch.stopall)
         patch("custom_components.mhi_climate.climate.async_track_state_change_event",
@@ -93,7 +96,8 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
             "device_id": room, "sources": roles, "name": "MHI Air Conditioner",
             "hide_sources": True,
         })
-        entity = MhiClimate(entry, SimpleNamespace(identifiers={("esphome", room)}))
+        entity = MhiClimate(entry, SimpleNamespace(id=room, identifiers=set(),
+            connections={("mac", f"00:00:00:00:00:{1 if room == 'flur' else 2:02x}")}))
         entity.hass = self.hass
         entity._refresh_source_ids()
         entity._sync_state()
@@ -114,7 +118,25 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.flur.native_target_temperature, 24.5)
         else:
             self.assertEqual(self.flur.target_temperature, 24.5)
-        self.assertEqual(self.flur.device_info["identifiers"], {("esphome", "flur")})
+        self.assertEqual(self.flur.device_entry.id, "flur")
+        self.assertEqual(self.flur.device_entry.identifiers, set())
+        self.assertEqual(self.flur.device_entry.connections, {("mac", "00:00:00:00:00:01")})
+
+    async def test_setup_with_mac_only_device(self):
+        device = self.flur.device_entry
+        with patch.object(dr, "async_get", return_value=SimpleNamespace(async_get=lambda _: device)):
+            self.assertTrue(await async_setup_entry(self.hass, self.flur_entry))
+        self.hass.config_entries.async_forward_entry_setups.assert_awaited_once()
+
+    async def test_setup_rejects_missing_device_or_wrong_source(self):
+        with patch.object(dr, "async_get", return_value=SimpleNamespace(async_get=lambda _: None)):
+            with self.assertRaises(ConfigEntryNotReady):
+                await async_setup_entry(self.hass, self.flur_entry)
+        self.registry.items["flur-horizontal"].device_id = "paula"
+        with patch.object(dr, "async_get", return_value=SimpleNamespace(async_get=lambda _: self.flur.device_entry)):
+            with self.assertRaises(ConfigEntryNotReady):
+                await async_setup_entry(self.hass, self.flur_entry)
+        self.hass.config_entries.async_forward_entry_setups.assert_not_awaited()
 
     async def test_vane_commands_are_independent_and_device_specific(self):
         for entity, room in ((self.flur, "flur"), (self.paula, "paula")):
