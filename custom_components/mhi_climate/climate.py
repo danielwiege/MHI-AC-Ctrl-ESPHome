@@ -29,7 +29,13 @@ VANE_FEATURES = ClimateEntityFeature.SWING_MODE | ClimateEntityFeature.SWING_HOR
 async def async_setup_entry(hass, entry, async_add_entities):
     """Add the combined climate entity to the existing ESPHome device."""
     device = dr.async_get(hass).async_get(entry.data[CONF_DEVICE_ID])
-    async_add_entities([MhiClimate(entry, device)])
+    entity = MhiClimate(entry, device)
+    # Home Assistant reads capability_attributes before async_added_to_hass.
+    # Initialize the unit, capabilities and values without subscribing yet.
+    entity.hass = hass
+    entity._refresh_source_ids(subscribe=False)
+    entity._sync_state()
+    async_add_entities([entity])
 
 
 class MhiClimate(ClimateEntity):
@@ -80,22 +86,22 @@ class MhiClimate(ClimateEntity):
             self._state_unsub = None
 
     @callback
-    def _refresh_source_ids(self):
+    def _refresh_source_ids(self, *, subscribe=True):
         registry = er.async_get(self.hass)
         ids = {}
         for role, registry_id in self._registry_ids.items():
             source = registry.async_get(registry_id)
             if source is not None and source.disabled_by is None:
                 ids[role] = source.entity_id
-        if ids == self._ids:
-            return False
-        self._unsubscribe_states()
-        self._ids = ids
-        if ids:
+        changed = ids != self._ids
+        if changed:
+            self._unsubscribe_states()
+            self._ids = ids
+        if subscribe and ids and self._state_unsub is None:
             self._state_unsub = async_track_state_change_event(
                 self.hass, list(ids.values()), self._state_changed
             )
-        return True
+        return changed
 
     @callback
     def _registry_changed(self, event):
