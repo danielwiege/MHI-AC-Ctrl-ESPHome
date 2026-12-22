@@ -36,6 +36,7 @@ public:
     void set_offset(float value);
     void set_vanes(int value);
     void set_vanesLR(int value);
+    bool supports_3d_auto() const { return this->frame_size_ == 33; }
     void set_3Dauto(bool value);
     void set_external_room_temperature_sensor(sensor::Sensor* sensor);
     void set_sck_pin(int pin) { this->sck_pin_ = pin; };
