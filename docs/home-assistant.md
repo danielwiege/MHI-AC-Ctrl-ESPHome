@@ -77,14 +77,17 @@ Integration ausschließlich auf dem Entwicklungsbranch liegt und keine passende
 Release verfügbar ist, kann der Repository-Dialog die Erstinstallation
 ablehnen.
 
-Nach Übernahme in den Default-Branch oder Veröffentlichung einer passenden
-Release:
+[![MHI Climate in HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=danielwiege&repository=MHI-AC-Ctrl-ESPHome&category=integration)
 
-1. HACS öffnen und unter dem Drei-Punkte-Menü **Benutzerdefinierte Repositorys**
-   auswählen (im Marketplace entsprechend „Aus Link hinzufügen“).
-2. `https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome` eintragen.
-3. Kategorie **Integration** wählen, hinzufügen und herunterladen.
-4. Home Assistant Core neu starten.
+Nach Übernahme in den Default-Branch oder Veröffentlichung einer passenden Release:
+
+1. Auf den Button klicken, um das Repository in der eigenen HA-Instanz zu öffnen.
+2. Falls erforderlich das Hinzufügen bestätigen und die Integration herunterladen.
+3. Home Assistant Core neu starten.
+
+Alternativ kann `https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome` weiterhin
+manuell als benutzerdefiniertes Repository der Kategorie **Integration**
+hinzugefügt werden.
 
 Kein Wechsel des Default-Branches erforderlich für die manuelle Testinstallation.
 Keine Veröffentlichung im öffentlichen HACS-Katalog erforderlich. Eine

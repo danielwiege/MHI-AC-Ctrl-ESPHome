@@ -148,11 +148,16 @@ controls into one native Home Assistant climate dialog. It requires the full
 
 ### HACS installation
 
-The repository includes `hacs.json` and a versioned integration manifest.
-Once the integration is available on the default branch or a suitable
-release, add [this repository](https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome)
-in HACS as a custom repository, category **Integration**. Download and restart
-Home Assistant, then follow steps 4–6 above.
+[![Open MHI Climate in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=danielwiege&repository=MHI-AC-Ctrl-ESPHome&category=integration)
+
+Once the integration is available on the default branch or a suitable release:
+
+1. Click the button above to open HACS in your Home Assistant instance.
+2. Confirm adding the repository if prompted, then download the integration.
+3. Restart Home Assistant Core and follow steps 4–6 above.
+
+Alternatively, add `danielwiege/MHI-AC-Ctrl-ESPHome` manually as a custom
+HACS repository in the **Integration** category.
 
 At present the integration is on a development branch. HACS may reject the
 initial repository validation because its default branch does not yet include
