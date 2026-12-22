@@ -1,0 +1,41 @@
+{
+  "entity": {
+    "climate": {
+      "mhi_climate": {
+        "state_attributes": {
+          "swing_mode": {
+            "state": {
+              "Up": "mdi:arrow-up",
+              "Up/Center": "mdi:arrow-top-right",
+              "Center/Down": "mdi:arrow-bottom-right",
+              "Down": "mdi:arrow-down",
+              "Swing": "mdi:arrow-up-down"
+            }
+          },
+          "swing_horizontal_mode": {
+            "state": {
+              "Left": "mdi:arrow-left",
+              "Left/Center": "mdi:arrow-top-left",
+              "Center": "mdi:arrow-up",
+              "Center/Right": "mdi:arrow-top-right",
+              "Right": "mdi:arrow-right",
+              "Wide": "mdi:arrow-expand-horizontal",
+              "Spot": "mdi:target",
+              "Swing": "mdi:arrow-left-right"
+            }
+          },
+          "preset_mode": {
+            "state": {
+              "3D Auto": "mdi:arrow-all"
+            }
+          },
+          "fan_mode": {
+            "state": {
+              "quiet": "mdi:volume-off"
+            }
+          }
+        }
+      }
+    }
+  }
+}
