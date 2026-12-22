@@ -1,6 +1,8 @@
 # MHI Climate for Home Assistant
 
-Version 0.1.0 (development version). Requires Home Assistant Core 2026.7.0 or later.
+[Back to overview](../README.md)
+
+Beta release. Requires Home Assistant Core 2026.7.0 or later.
 For MHI units using a 33-byte frame and the ESPHome configuration in
 [`examples/native-climate.yaml`](../examples/native-climate.yaml).
 
@@ -29,7 +31,7 @@ The integration relies on their Home Assistant states and services.
 
 ```yaml
 external_components:
-  - source: github://danielwiege/MHI-AC-Ctrl-ESPHome@codex/native-climate-controls
+  - source: github://danielwiege/MHI-AC-Ctrl-ESPHome@v0.1.0-beta.1
     components: [MhiAcCtrl]
     refresh: 0s
 
@@ -54,40 +56,33 @@ Before setting up the integration in Home Assistant, verify that:
 
 ## 2. Install the integration
 
-### Development branch (available now)
+### Marketplace / HACS (recommended)
 
-1. Download and extract the [branch ZIP](https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome/archive/refs/heads/codex/native-climate-controls.zip).
-2. Copy the `custom_components/mhi_climate` directory from the archive to
-   `/config/custom_components/mhi_climate` in your Home Assistant configuration
-   directory. Verify that `manifest.json` is directly inside that directory.
+[![Open in Home Assistant Marketplace / HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=danielwiege&repository=MHI-AC-Ctrl-ESPHome&category=integration)
+
+1. Click the button, confirm adding the repository and select **Download**.
+2. Restart Home Assistant Core.
+
+Alternatively, add `https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome` as a
+custom repository in the **Integration** category. The default branch
+(`master`) contains the integration. A tagged [beta release](https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome/releases/tag/v0.1.0-beta.1)
+is also available if you enable pre-releases.
+
+If initial repository validation previously failed, retry adding the repository.
+If it is already listed but invalid, remove and re-add the repository before
+downloading. Do not remove any installed integration or configured devices
+merely to refresh the repository listing.
+
+### Manual installation
+
+1. Download the [beta release ZIP](https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome/archive/refs/tags/v0.1.0-beta.1.zip).
+2. Extract `custom_components/mhi_climate` to `/config/custom_components/mhi_climate`.
+   Confirm that `manifest.json` is directly inside that folder.
 3. Restart Home Assistant Core.
 
-To update, replace the directory with the corresponding directory from a newer
-version of the branch, then restart Home Assistant. The integration does not
-require additional Python packages.
-
-### HACS / Marketplace (after release)
-
-The repository includes a HACS-compatible structure with `hacs.json` and a
-versioned integration manifest. HACS validates the available download when
-adding a custom repository. While the integration is only available on the
-development branch and no suitable release exists, HACS may reject the initial
-installation.
-
-[![Open MHI Climate in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=danielwiege&repository=MHI-AC-Ctrl-ESPHome&category=integration)
-
-Once the integration is available on the default branch or a suitable release:
-
-1. Click the button above to open the repository in your own Home Assistant instance.
-2. Confirm adding the repository if prompted, then download the integration.
-3. Restart Home Assistant Core.
-
-Alternatively, add `https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome` manually
-as a custom HACS repository in the **Integration** category.
-
-The manual development-branch installation does not require changing the default
-branch. Publication in the public HACS catalog is not required for a custom
-repository and is outside the scope of this development version.
+For manual updates, replace the integration directory with the corresponding
+directory from a newer release and restart Home Assistant. No additional Python
+packages are required.
 
 ## 3. Configure each air conditioner
 
@@ -147,6 +142,17 @@ unchanged.
 Control commands are forwarded to ESPHome without additional optimistic
 state changes. Actual state feedback still depends on the ESPHome driver
 and MHI communication.
+
+## Troubleshooting
+
+| Problem | Check |
+| --- | --- |
+| Marketplace reports no installable content | Retry adding the custom repository. The default branch must contain `hacs.json` and `custom_components/mhi_climate/manifest.json`. |
+| MHI Climate is not listed | Check the manifest path, Home Assistant version and restart. |
+| Setup cannot find the device | Verify that the source climate has the 3D Auto preset and both vane selectors are enabled and available on the same ESPHome device. |
+| Climate is unavailable | Check that the source ESPHome device and all three source entities are available. |
+| Only one swing menu is shown | Open the new MHI Climate entity, not the original ESPHome entity. |
+| Automation references a removed Fan Speed or 3D Auto entity | Use `climate.set_fan_mode` or `climate.set_preset_mode` instead. |
 
 ## Rollback
 
