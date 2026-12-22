@@ -1,6 +1,8 @@
 """Test bridge logic, service forwarding, device isolation and visibility lifecycle."""
 
 import importlib.util
+import json
+from pathlib import Path
 import os
 import unittest
 from types import SimpleNamespace
@@ -102,6 +104,17 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
         entity._refresh_source_ids()
         entity._sync_state()
         return entity, entry
+
+    def test_vane_icon_translation_covers_each_exact_option(self):
+        path = Path(__file__).resolve().parents[1] / "custom_components" / "mhi_climate" / "icons.json"
+        icons = json.loads(path.read_text(encoding="utf-8"))["entity"]["climate"]
+        attributes = icons[self.flur._attr_translation_key]["state_attributes"]
+        self.assertEqual(set(attributes["swing_mode"]["state"]), set(VERTICAL_OPTIONS))
+        self.assertEqual(set(attributes["swing_horizontal_mode"]["state"]), set(HORIZONTAL_OPTIONS))
+        for attribute in ("swing_mode", "swing_horizontal_mode"):
+            mapping = attributes[attribute]["state"]
+            self.assertEqual(len(set(mapping.values())), len(mapping))
+            self.assertTrue(all(icon.startswith("mdi:") for icon in mapping.values()))
 
     def test_native_state_and_features(self):
         self.assertTrue(self.flur.available)
