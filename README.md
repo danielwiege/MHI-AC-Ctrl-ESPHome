@@ -9,7 +9,7 @@ Assistant integration that combines the complete air conditioner into a native
 
 **Development branch:** `codex/native-climate-controls`  
 **ESPHome example:** [native-climate.yaml](examples/native-climate.yaml)  
-**Home Assistant setup:** [Installation guide (Deutsch)](docs/home-assistant.md)
+**Home Assistant setup:** [Installation guide](docs/home-assistant.md)
 
 ## What is included?
 
@@ -164,7 +164,7 @@ initial repository validation because its default branch does not yet include
 the integration. Use the branch ZIP method for testing now.
 
 For screenshots-independent setup details, verification, troubleshooting and
-rollback, see the [detailed Home Assistant installation guide (Deutsch)](docs/home-assistant.md).
+rollback, see the [detailed Home Assistant installation guide](docs/home-assistant.md).
 
 ## 4. Use the native climate dialog
 

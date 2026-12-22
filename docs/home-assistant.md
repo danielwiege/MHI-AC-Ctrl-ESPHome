@@ -1,32 +1,31 @@
-# MHI Climate für Home Assistant
+# MHI Climate for Home Assistant
 
-Version 0.1.0 (Entwicklungsstand). Mindestversion Home Assistant Core 2026.7.0.
-Für MHI-Geräte mit Frame Size 33 und der ESPHome-Konfiguration aus
+Version 0.1.0 (development version). Requires Home Assistant Core 2026.7.0 or later.
+For MHI units using a 33-byte frame and the ESPHome configuration in
 [`examples/native-climate.yaml`](../examples/native-climate.yaml).
 
-## Ergebnis
+## What the integration provides
 
-| Native Climate-Funktion | Quelle |
+| Native climate function | Source |
 | --- | --- |
-| Soll-/Isttemperatur und Betriebsart | ESPHome Climate |
-| Lüftermodus | ESPHome Climate |
-| Voreinstellung (3D Auto / None) | ESPHome Climate |
-| Oszillationsart / vertikale Lamellen | ESPHome Fan Control Up Down |
-| Horizontale Oszillationsart / Lamellen | ESPHome Fan Control Left Right |
+| Target/current temperature and HVAC mode | ESPHome Climate |
+| Fan mode | ESPHome Climate |
+| Preset (3D Auto / None) | ESPHome Climate |
+| Swing mode / vertical vane | ESPHome Fan Control Up Down |
+| Horizontal swing mode / horizontal vane | ESPHome Fan Control Left Right |
 
-Die Integration ist ein lokaler HA-Helper, der eine neue Climate-Entität am
-vorhandenen ESPHome-Gerät registriert. Die beiden Swing-Attribute enthalten die
-vollständigen fünf bzw. acht Positionen. Damit zeigt Home Assistant seine
-nativen Auswahlmenüs an. Die Beschriftung der Swing-Menüs wird von Home Assistant
-übersetzt und kann je nach HA-Version und Sprache variieren. Es wird keine
-eigene Karte und kein Frontend-Patch installiert.
+The integration is a local Home Assistant helper that registers a new climate
+entity on the existing ESPHome device. The two swing attributes expose all five
+vertical and eight horizontal vane positions using native Home Assistant
+selection menus. Home Assistant translates the menu labels, which may vary
+depending on the configured language and version. No custom card or frontend
+patch is required.
 
-## 1. ESPHome vorbereiten
+## 1. Prepare ESPHome
 
-Die bereits angepassten YAML-Dateien für Flur und Paula müssen weiterhin beide
-Lamellen-Selects und die Climate-Entität enthalten. Die beiden Selects dürfen
-**nicht** entfernt, deaktiviert oder mit `internal: true` versehen werden.
-Die Integration benötigt deren HA-Zustände und Dienste.
+Each air conditioner must retain its ESPHome climate entity and both vane
+selectors. **Do not** remove or disable these selectors or set `internal: true`.
+The integration relies on their Home Assistant states and services.
 
 ```yaml
 external_components:
@@ -42,84 +41,79 @@ select:
       name: Fan Control Left Right
 ```
 
-Der separate Fan-Speed-Select sowie 3D-Auto-Switch und -Binary-Sensor entfallen
-bei dieser Firmware. Alle übrigen Sensoren, insbesondere Defrost,
-Leistungs-/Energie- und Diagnosedaten, bleiben bestehen.
+The separate fan-speed selector, 3D Auto switch and 3D Auto binary sensor are
+redundant with the native fan mode and preset in this firmware. All other
+sensors, including defrost, power, energy and diagnostics, remain unchanged.
 
-Vor der Einrichtung in HA kontrollieren:
+Before setting up the integration in Home Assistant, verify that:
 
-- In der bestehenden Climate-Entität muss `preset_modes` den Wert `3D Auto` enthalten.
-- Beide Lamellen-Selects müssen erreichbar sein und ihre vollständigen Optionen
-  bereitstellen (auch im ausgeschalteten Zustand der Klimaanlage).
-- Die drei Entitäten müssen demselben ESPHome-Gerät zugeordnet sein.
+- The existing climate entity includes `3D Auto` in its `preset_modes` attribute.
+- Both vane selectors are available and report their complete option lists, even
+  when the air conditioner is switched off.
+- All three entities belong to the same ESPHome device.
 
-## 2. Integration installieren
+## 2. Install the integration
 
-### Entwicklungsbranch (jetzt)
+### Development branch (available now)
 
-1. Das [Branch-ZIP](https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome/archive/refs/heads/codex/native-climate-controls.zip)
-   herunterladen und entpacken.
-2. Den Ordner `custom_components/mhi_climate` aus dem Archiv nach
-   `/config/custom_components/mhi_climate` im Home-Assistant-Konfigurationsordner
-   kopieren. Der Pfad muss direkt die Datei `manifest.json` enthalten.
-3. Home Assistant Core neu starten.
+1. Download and extract the [branch ZIP](https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome/archive/refs/heads/codex/native-climate-controls.zip).
+2. Copy the `custom_components/mhi_climate` directory from the archive to
+   `/config/custom_components/mhi_climate` in your Home Assistant configuration
+   directory. Verify that `manifest.json` is directly inside that directory.
+3. Restart Home Assistant Core.
 
-Zum Aktualisieren den Ordner aus einer neueren Version des Branches ersetzen
-und Home Assistant erneut starten. Die Integration benötigt keine zusätzlichen
-Python-Pakete.
+To update, replace the directory with the corresponding directory from a newer
+version of the branch, then restart Home Assistant. The integration does not
+require additional Python packages.
 
-### HACS / Marketplace (nach Freigabe)
+### HACS / Marketplace (after release)
 
-Das Repository enthält eine HACS-kompatible Struktur mit `hacs.json` und dem
-versionierten Integration-Manifest. HACS prüft beim Hinzufügen eines
-benutzerdefinierten Repositorys den verfügbaren Download-Stand. Solange die
-Integration ausschließlich auf dem Entwicklungsbranch liegt und keine passende
-Release verfügbar ist, kann der Repository-Dialog die Erstinstallation
-ablehnen.
+The repository includes a HACS-compatible structure with `hacs.json` and a
+versioned integration manifest. HACS validates the available download when
+adding a custom repository. While the integration is only available on the
+development branch and no suitable release exists, HACS may reject the initial
+installation.
 
-[![MHI Climate in HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=danielwiege&repository=MHI-AC-Ctrl-ESPHome&category=integration)
+[![Open MHI Climate in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=danielwiege&repository=MHI-AC-Ctrl-ESPHome&category=integration)
 
-Nach Übernahme in den Default-Branch oder Veröffentlichung einer passenden Release:
+Once the integration is available on the default branch or a suitable release:
 
-1. Auf den Button klicken, um das Repository in der eigenen HA-Instanz zu öffnen.
-2. Falls erforderlich das Hinzufügen bestätigen und die Integration herunterladen.
-3. Home Assistant Core neu starten.
+1. Click the button above to open the repository in your own Home Assistant instance.
+2. Confirm adding the repository if prompted, then download the integration.
+3. Restart Home Assistant Core.
 
-Alternativ kann `https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome` weiterhin
-manuell als benutzerdefiniertes Repository der Kategorie **Integration**
-hinzugefügt werden.
+Alternatively, add `https://github.com/danielwiege/MHI-AC-Ctrl-ESPHome` manually
+as a custom HACS repository in the **Integration** category.
 
-Kein Wechsel des Default-Branches erforderlich für die manuelle Testinstallation.
-Keine Veröffentlichung im öffentlichen HACS-Katalog erforderlich. Eine
-Katalogaufnahme ist nicht Teil dieser Entwicklungsversion.
+The manual development-branch installation does not require changing the default
+branch. Publication in the public HACS catalog is not required for a custom
+repository and is outside the scope of this development version.
 
-## 3. Pro Klimaanlage einrichten
+## 3. Configure each air conditioner
 
-1. **Einstellungen → Geräte & Dienste → Integration hinzufügen**.
-2. Nach **MHI Climate** suchen.
-3. Vorhandenes ESPHome-Gerät auswählen, z. B. „OG - Flur Klimaanlage“.
-4. Als Name z. B. „MHI Air Conditioner“ eintragen. Das physische Gerät und seine
-   Raumzuordnung werden übernommen.
-5. „Die drei ursprünglichen Steuerungsentitäten ausblenden“ aktiviert lassen.
-6. Speichern. Für „OG - Paula Klimaanlage“ dieselben Schritte wiederholen.
+1. Open **Settings → Devices & services → Add integration**.
+2. Search for **MHI Climate**.
+3. Select an existing ESPHome device, for example "Hallway air conditioner".
+4. Enter a climate entity name, for example "MHI Air Conditioner". The existing
+   physical device and its area assignment are retained.
+5. Keep **Hide the three original control entities** enabled.
+6. Save. Repeat these steps for each additional air conditioner.
 
-Die Zuordnung erfolgt nach den bestehenden Registry-IDs, nicht anhand
-fest codierter Entity-IDs. Bei der Erkennung werden die Lamellen-Optionen und
-die 3D-Auto-Unterstützung geprüft. Eine Klimaanlage kann nur einmal hinzugefügt
-werden.
+The integration uses persistent registry IDs rather than hard-coded entity IDs.
+Device detection checks the vane options and 3D Auto support. Each air
+conditioner can only be added once.
 
-## 4. Ergebnis prüfen
+## 4. Verify the result
 
-Öffne das ursprüngliche ESPHome-Gerät. Im Bereich Steuerung soll jetzt eine
-sichtbare Climate-Entität stehen. Die drei Quell-Entitäten bleiben aktiviert,
-werden aber in der Entity Registry ausgeblendet. Da die HA-Geräteseite selbst
-ausgeblendete Entitäten weiterhin anzeigen kann, werden nur die drei
-ursprünglichen Steuerungsentitäten zusätzlich als Konfigurationsentitäten
-gruppiert. Sie können dort weiterhin mit dem Zusatz „Versteckt“ angezeigt
-werden, bleiben aber aus dem Bereich Steuerung heraus. Die Diagnose- und
-Messentitäten bleiben unverändert.
+Open the original ESPHome device. Its **Controls** section should now contain one
+visible climate entity. The three source entities remain enabled but are hidden
+in the entity registry. Since the Home Assistant device page can still display
+hidden entities, the three original control entities are also grouped under
+Configuration. They may appear there with the "Hidden" label, but they no
+longer appear under Controls. All sensor and diagnostic entities remain
+unchanged.
 
-| Lamellen vertikal | Lamellen horizontal |
+| Vertical vane | Horizontal vane |
 | --- | --- |
 | Up | Left |
 | Up/Center | Left/Center |
@@ -130,47 +124,48 @@ Messentitäten bleiben unverändert.
 | | Spot |
 | | Swing |
 
-Abnahmetest am Gerät:
+### Acceptance test on the device
 
-1. Öffne den nativen Klimadialog. Temperatur, Modus, Lüfter, Voreinstellung und
-   zwei getrennte Swing-Auswahlen müssen sichtbar sein (die alte gemeinsame
-   Swing-Auswahl entfällt).
-2. Wähle eine vertikale und anschließend eine horizontale Position. Prüfe, dass
-   die andere Achse nicht durch den Bridge-Befehl verändert wird.
-3. Aktiviere 3D Auto und schalte es mit der Voreinstellung None wieder aus.
-   Für manuelle Positionen ggf. zuerst 3D Auto ausschalten.
-4. Ändere einen Wert an der physischen Fernbedienung und prüfe die Rückmeldung.
-5. Ändere eine Einstellung bei Paula und kontrolliere, dass Flur unverändert
-   bleibt.
-6. Prüfe die Messwerte und Diagnoseentitäten. Die alte ESPHome Climate-Entität
-   bleibt für bestehende Automationen benutzbar. Neue Automationen und Cards
-   dürfen auf die neue Entität umgestellt werden.
-7. Bei Offline-Zustand einer der Quell-Entitäten zeigt die neue Climate-Entität
-   „nicht verfügbar“ an. Sobald die Quellen wieder erreichbar sind, wird der
-   Status automatisch wieder aktualisiert.
+1. Open the native climate dialog. Temperature, HVAC mode, fan mode, preset and
+   two independent swing menus should be visible. The previous combined swing
+   selection is replaced.
+2. Select a vertical position and then a horizontal position. Verify that the
+   bridge command does not change the other axis.
+3. Enable 3D Auto and disable it again using the None preset. If necessary,
+   disable 3D Auto before selecting manual vane positions.
+4. Change a setting using the physical remote control and verify that the
+   reported state updates.
+5. Change a setting on one air conditioner and verify that another air
+   conditioner remains unchanged.
+6. Check the sensor values and diagnostic entities. Existing automations can
+   continue to reference the original ESPHome climate entity. New automations
+   and dashboard cards may use the new climate entity.
+7. If any source entity becomes unavailable, the new climate entity also
+   becomes unavailable. Its state should update automatically once the sources
+   are available again.
 
-Die Bedienbefehle werden ohne zusätzliche optimistische Zustände an ESPHome
-weitergeleitet. Die tatsächliche Rückmeldung hängt weiterhin vom ESPHome-Treiber
-und der MHI-Kommunikation ab.
+Control commands are forwarded to ESPHome without additional optimistic
+state changes. Actual state feedback still depends on the ESPHome driver
+and MHI communication.
 
-## Rückgängig machen
+## Rollback
 
-Die MHI-Climate-Konfiguration unter Geräte & Dienste entfernen oder entladen,
-bevor der Integrationsordner gelöscht wird. Die von dieser Integration
-ausgeblendeten Quellen werden wieder sichtbar und die ursprüngliche
-Gruppierung wird wiederhergestellt. Bereits vorher vom Benutzer
-ausgeblendete Entitäten werden nicht verändert. ESPHome bleibt installiert;
-die ursprünglichen Entitäts-IDs bleiben bestehen. Falls die Integration
-außerhalb von HA gelöscht wurde, können die Quellen über deren
-Entitätseinstellungen manuell wieder eingeblendet werden.
+Remove or unload the MHI Climate configuration under Devices & services before
+deleting the integration directory. The source entities hidden by the
+integration become visible again and their original grouping is restored.
+Entities already hidden by the user remain hidden. ESPHome remains installed,
+and the original entity IDs are retained. If the integration was deleted
+outside Home Assistant, the source entities can be unhidden manually using
+their entity settings.
 
-## Entwicklung und Tests
+## Development and testing
 
 ```sh
 python -m unittest discover -s tests -v
 ```
 
-Ohne Home Assistant nutzt die Unit-Test-Suite minimale Test-Doubles.
-Die GitHub-Actions-Matrix verwendet echte Home-Assistant-Pakete 2026.7.0 und
-2026.12.0 unter Python 3.14, mit simulierten Zuständen und Diensten. Das ersetzt
-keinen End-to-End-Test auf einer laufenden HA-Installation mit MHI-Hardware.
+When Home Assistant is not installed, the unit tests use minimal test doubles.
+The GitHub Actions matrix uses actual Home Assistant packages 2026.7.0 and
+2026.12.0 with Python 3.14, together with simulated states and services.
+This does not replace end-to-end testing on a running Home Assistant
+installation with MHI hardware.
