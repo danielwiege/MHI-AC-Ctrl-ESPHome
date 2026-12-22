@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MHI climate device",
+        "description": "Choose the existing ESPHome MHI device with native 3D Auto and both vane selectors. Keep the ESPHome entities enabled.",
+        "data": {
+          "device_id": "ESPHome device",
+          "name": "Climate entity name",
+          "hide_sources": "Hide the three original control entities"
+        }
+      }
+    },
+    "error": {
+      "missing_sources": "Select an online ESPHome MHI device with exactly one climate entity supporting 3D Auto and both enabled vane selectors. Check the firmware and YAML."
+    },
+    "abort": {
+      "already_configured": "This climate device is already configured."
+    }
+  }
+}

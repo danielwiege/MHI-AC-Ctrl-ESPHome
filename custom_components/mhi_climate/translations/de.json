@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MHI-Klimaanlage",
+        "description": "Wähle das vorhandene ESPHome-Gerät mit 3D Auto und beiden Lamellenreglern. Die ESPHome-Entitäten müssen aktiviert bleiben.",
+        "data": {
+          "device_id": "ESPHome-Gerät",
+          "name": "Name der Climate-Entität",
+          "hide_sources": "Die drei ursprünglichen Steuerungsentitäten ausblenden"
+        }
+      }
+    },
+    "error": {
+      "missing_sources": "Wähle eine erreichbare ESPHome-MHI-Klimaanlage mit genau einer Climate-Entität mit 3D Auto und beiden aktivierten Lamellenreglern. Prüfe Firmware und YAML."
+    },
+    "abort": {
+      "already_configured": "Diese Klimaanlage ist bereits eingerichtet."
+    }
+  }
+}

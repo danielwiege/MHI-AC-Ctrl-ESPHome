@@ -1,6 +1,11 @@
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/ginkage)
 [![paypal RobertJansen1](https://www.paypalobjects.com/en_GB/i/btn/btn_donate_LG.gif)](https://www.paypal.com/donate/?hosted_button_id=TL3SFZ4P6ZDHN)
 
+
+## Native Home Assistant climate controls (development branch)
+
+The optional **MHI Climate** integration combines the ESPHome climate entity and both vane selectors on the original device. It supports the native HA climate dialog, independent vertical/horizontal vane positions and the 3D Auto preset. See the [installation and migration instructions](docs/home-assistant.md) for the branch test installation and HACS packaging.
+
 # How to get started
 
 Create a new device within ESPHome builder and combine the yaml with one of the examples from the `examples` directory. Give your unit a name, configure OTA passwords, hotspot, add an API key (generator can be found on https://esphome.io/components/api/#configuration-variables) and install!  
@@ -132,3 +137,4 @@ As time progresses, ESPHome and this project evolved, allowing for more features
 # License
 This project is licensed under the MIT License - see the LICENSE file for details.\
 (TL;DR: Do whatever you want with the code, no warranty given, give credit where it's due.)
+

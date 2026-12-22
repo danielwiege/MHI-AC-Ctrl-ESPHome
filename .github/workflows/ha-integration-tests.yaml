@@ -1,0 +1,40 @@
+name: Home Assistant integration tests
+
+on:
+  push:
+    paths:
+      - 'custom_components/mhi_climate/**'
+      - 'tests/**'
+      - 'hacs.json'
+      - '.github/workflows/ha-integration-tests.yaml'
+  pull_request:
+    paths:
+      - 'custom_components/mhi_climate/**'
+      - 'tests/**'
+      - 'hacs.json'
+      - '.github/workflows/ha-integration-tests.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        homeassistant: ['2026.7.0', '2026.12.0']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install Home Assistant
+        run: python -m pip install "homeassistant==${{ matrix.homeassistant }}"
+      - name: Check Python syntax
+        run: python -m compileall -q custom_components/mhi_climate tests
+      - name: Test using Home Assistant classes
+        env:
+          REQUIRE_REAL_HA: '1'
+        run: python -m unittest discover -s tests -v
