@@ -5,7 +5,6 @@ from homeassistant.const import CONF_DEVICE_ID, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_state_change_event
 
 from . import hide_sources, keep_source_categories
@@ -57,7 +56,10 @@ class MhiClimate(ClimateEntity):
         self._attr_name = entry.data["name"]
         # The ESPHome entity registry's original device stays the source of truth
         # for area, name, sensors, diagnostics and configuration entries.
-        self._attr_device_info = DeviceInfo(identifiers=set(device.identifiers))
+        # Attach as a helper, like Home Assistant's switch_as_x integration.
+        # Do not recreate a device from MAC connections or identifiers:
+        # recent HA versions scope device registration to each config entry.
+        self.device_entry = device
         self._ids = {}
         self._state_unsub = None
 
